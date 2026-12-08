@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 数据与运行时（绝不入库）
+data/
+logs/
+*.jsonl
+*.db
+*.sqlite3
+.env
+.env.*
+
+# 系统
+.DS_Store
+Thumbs.db

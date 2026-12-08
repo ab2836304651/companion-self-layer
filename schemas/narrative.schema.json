@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:companion-self-layer:schema:narrative.schema",
+  "title": "NarrativeFile（叙事档案记录）",
+  "description": "docs/01-architecture §1.4。叙事档案沿用宿主的人格文件与修订机制，但内容规范改为叙事体；同一事实写两版（A=第一人称日记版，B=第二人称剧本版），两版内容等价、仅语气不同。本 schema 描述「一份叙事文件的一个版本快照」，历史与回滚由宿主的版本目录承担。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "persona_id",
+    "kind",
+    "perspective",
+    "content",
+    "revision",
+    "content_sha256",
+    "editable_by_ai",
+    "source",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^nar_[A-Za-z0-9_-]+$",
+      "description": "快照记录 ID。"
+    },
+    "persona_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
+      "description": "人格 ID（对应 host 的 personas/<persona_id>/ 与 state/<persona_id>/）。"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["MISSION", "IDENTITY", "RELATIONSHIP", "REDLINE", "DREAM", "DARK"],
+      "description": "六件套文件类型。"
+    },
+    "perspective": {
+      "type": "string",
+      "enum": ["first", "second"],
+      "description": "叙事语气：first=第一人称（我如何成为我）；second=第二人称（你是the persona……）。两版并存，实测后定正式格式。"
+    },
+    "content": {
+      "type": "string",
+      "maxLength": 60000,
+      "description": "文件正文（Markdown）。MISSION/REDLINE 只能由owner直接写。"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "该文件所属的 laputa 修订号。发布后不可变。"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "content 的 SHA-256，用于校验「未批准时哈希不变」。"
+    },
+    "editable_by_ai": {
+      "type": "boolean",
+      "description": "是否允许 AI 提案修改。由 kind 推导：MISSION/REDLINE 永远 false，其余 true；下方 if/then 强制该约束。"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor"],
+      "description": "本版本的来源（对齐 laputa manifest 的 source 字段）。",
+      "properties": {
+        "actor": {
+          "type": "string",
+          "enum": ["bootstrap", "dingzhen", "ai_proposal", "system", "rollback"],
+          "description": "写入者。"
+        },
+        "note": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "parent_revision": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "父修订号；首个版本为 null。对齐 laputa manifest.parent。"
+    },
+    "restored_from": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "回滚来源修订号；非回滚生成时为 null。对齐 laputa manifest.restored_from。"
+    },
+    "initialized": {
+      "type": "boolean",
+      "description": "MISSION 与 IDENTITY 是否都非空（laputa GATING_FILES 语义）。"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "kind": { "enum": ["MISSION", "REDLINE"] } },
+        "required": ["kind"]
+      },
+      "then": {
+        "properties": { "editable_by_ai": { "const": false } }
+      },
+      "else": {
+        "properties": { "editable_by_ai": { "const": true } }
+      }
+    }
+  ]
+}

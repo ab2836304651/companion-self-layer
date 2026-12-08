@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:companion-self-layer:schema:fact_memory.schema",
+  "title": "FactMemory（事实记忆记录）",
+  "description": "docs/01-architecture §1.5。前四类记录是「自我」，这一类是「世界」：人、事、约定、知识。原则：唯一权威源，不允许平行可写源（具体权威源待定）。「未知」是一等状态：对不上账时标 unknown，不自动重投。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "kind",
+    "subject",
+    "statement",
+    "authority",
+    "status",
+    "evidence",
+    "created_at"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^fact_[A-Za-z0-9_-]+$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["person", "event", "agreement", "knowledge"],
+      "description": "事实类型：人物信息 / 发生的事 / 约定承诺 / 知识。"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "事实主体（人、事、约定的简短标识）。"
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "事实内容。只写「世界发生过什么」，不写the persona的自我描述。"
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "description": "唯一权威源标识。任何写入 MUST 带来源；同一事实不得出现两个可写源。",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": ["vault_raw", "actmem", "manual", "other"],
+          "description": "权威源类别。当前候选为 Vault raw/（待owner拍板）；未定前用 other + note 说明。"
+        },
+        "ref": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "来源引用：文件路径、页面锚点、数据库键等。"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "来源补充说明。"
+        }
+      }
+    },
+    "valid_from": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "事实生效时间；长期有效或未知为 null。"
+    },
+    "valid_to": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "事实失效时间；当前有效为 null。"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "superseded", "disputed", "unknown"],
+      "description": "active=有效；superseded=被新事实取代（旧记录保留）；disputed=两源冲突且未决；unknown=对不上账，一等状态，不自动重投。"
+    },
+    "unknown_reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "status=unknown 时的对账说明。"
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "medium", "low"],
+      "description": "可选置信度。关键事实（生日/约定）须确认后才算 high。"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(evt|exp|fact|room|person)_[A-Za-z0-9_-]+$"
+      },
+      "uniqueItems": true,
+      "description": "支撑/来源记录 ID（体验事件、经验条目或其他事实）。"
+    },
+    "revisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "by", "reason"],
+        "properties": {
+          "at": { "type": "string", "format": "date-time" },
+          "by": { "type": "string", "enum": ["system", "dingzhen", "ai"] },
+          "reason": { "type": "string", "maxLength": 500 },
+          "before_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "after_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      },
+      "description": "修订历史，永不删除。"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}
