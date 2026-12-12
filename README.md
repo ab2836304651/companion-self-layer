@@ -35,7 +35,8 @@ companion-self-layer/
 │   ├── 01-architecture.md  # 是什么：五类记录 + 三条链
 │   ├── 02-mechanisms.md    # 怎么做：机制清单（取精华/去糟粕）+ 证据
 │   ├── 03-playbook.md      # 怎么落地：实施顺序与验证标准
-│   └── 04-provenance.md    # 来源、致谢与边界
+│   ├── 04-provenance.md    # 来源、致谢与边界
+│   └── 05-emotion-state.md # 内部状态层：快路径账本 + 状态卡（隐私/冻结/失败关闭）
 ├── schemas/                # 五类记录 + 提案的 JSON Schema
 ├── playbook/
 │   ├── 任务书模板.md        # 多 agent 任务四要素 + files 声明
